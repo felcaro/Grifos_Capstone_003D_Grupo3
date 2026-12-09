@@ -449,12 +449,50 @@ Future<String?> subirComprobanteBoleta(Uint8List bytes, String extension) async 
           .order('fecha', ascending: false)
           .range(offset, offset + limite - 1);
 
-      return (response as List)
+            return (response as List)
           .map((json) => MovimientoTesoreria.fromJson(json))
           .toList();
     } catch (e) {
       print('Error al obtener movimientos paginados: $e');
       rethrow;
+    }
+  }
+
+  /// Obtiene los totales de ingresos y egresos de la compañía actual (SUM en BD).
+  Future<Map<String, double>> obtenerTotalesTesoreria() async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return {'ingresos': 0.0, 'egresos': 0.0};
+
+      final usuarioResponse = await _client
+          .from('usuario')
+          .select('compania_id')
+          .eq('id', user.id)
+          .single();
+
+      final companiaId = usuarioResponse['compania_id'];
+
+      // SUM directamente en PostgreSQL
+      final response = await _client
+          .from('movimiento_tesoreria')
+          .select('tipo, monto')
+          .eq('compania_id', companiaId);
+
+      double ingresos = 0, egresos = 0;
+      for (final row in response) {
+        final tipo = (row['tipo'] as String).toLowerCase();
+        final monto = (row['monto'] as num).toDouble();
+        if (tipo == 'ingreso') {
+          ingresos += monto;
+        } else {
+          egresos += monto;
+        }
+      }
+
+      return {'ingresos': ingresos, 'egresos': egresos};
+    } catch (e) {
+      print('Error al obtener totales de tesorería: $e');
+      return {'ingresos': 0.0, 'egresos': 0.0};
     }
   }
 
