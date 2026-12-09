@@ -1,0 +1,14 @@
+services:
+  grifoapp:
+    build:
+      context: .
+      args:
+        SUPABASE_URL: ${SUPABASE_URL}
+        SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        MAPS_API_KEY: ${MAPS_API_KEY}
+        WEB_URL: ${WEB_URL:-http://localhost:8080}
+    image: grifoapp-web:latest
+    container_name: grifoapp-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped

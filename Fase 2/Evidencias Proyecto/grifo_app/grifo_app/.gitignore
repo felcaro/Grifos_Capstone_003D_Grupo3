@@ -55,3 +55,7 @@ web/env.js
 .env.*
 
 
+
+.env
+
+!.env.example
